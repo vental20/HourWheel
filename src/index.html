@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self'; script-src 'self'" />
+  <title>时针日程</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+  <div id="app">
+    <!-- 顶栏 -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-logo">🕐</span>
+        <span class="brand-name">时针日程</span>
+      </div>
+      <div class="today-info" id="todayInfo"></div>
+      <div class="topbar-actions">
+        <button class="btn ghost" id="btnCategories">🎨 类别</button>
+        <button class="btn ghost" id="btnSettings">⚙️ 设置</button>
+      </div>
+    </header>
+
+    <!-- 主体 -->
+    <main class="main-area">
+      <!-- 表盘区 -->
+      <section class="dial-zone">
+        <div class="dial-flip-wrap" id="dialFlipWrap">
+          <div class="dial-wrap" id="dialWrap">
+            <svg id="dialSvg" viewBox="0 0 440 440"></svg>
+          </div>
+        </div>
+        <div class="ampm-toggle" id="ampmToggle">
+          <div class="ampm-slider" id="ampmSlider"></div>
+          <button class="ampm-btn" data-period="AM">上午<span class="ampm-sub">AM</span></button>
+          <button class="ampm-btn" data-period="PM">下午<span class="ampm-sub">PM</span></button>
+        </div>
+        <p class="dial-hint">💡 点击表盘上的时间位置，即可安排任务</p>
+      </section>
+
+      <!-- 今日任务列表 -->
+      <aside class="task-panel">
+        <h2 class="panel-title">今日安排</h2>
+        <div class="task-list" id="taskList"></div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- ============ 弹窗层 ============ -->
+  <div class="modal-mask" id="modalMask" hidden>
+
+    <!-- 新建/编辑任务 -->
+    <div class="modal" id="taskModal" hidden>
+      <h3 class="modal-title" id="taskModalTitle">新建任务</h3>
+      <div class="form-row">
+        <label>任务名称</label>
+        <input type="text" id="taskName" maxlength="20" placeholder="比如：开会、健身、午休…" />
+      </div>
+      <div class="form-row">
+        <label>类别</label>
+        <div class="cat-chips" id="catChips"></div>
+      </div>
+      <div class="form-row">
+        <label>时间</label>
+        <div class="time-pickers">
+          <div class="time-picker-group">
+            <span class="tp-label">开始</span>
+            <div class="wheel-pair">
+              <div class="wheel" id="startHourWheel"></div>
+              <span class="wheel-colon">:</span>
+              <div class="wheel" id="startMinWheel"></div>
+            </div>
+          </div>
+          <span class="time-arrow">→</span>
+          <div class="time-picker-group">
+            <span class="tp-label">结束</span>
+            <div class="wheel-pair">
+              <div class="wheel" id="endHourWheel"></div>
+              <span class="wheel-colon">:</span>
+              <div class="wheel" id="endMinWheel"></div>
+            </div>
+          </div>
+        </div>
+        <p class="time-error" id="timeError" hidden>⚠️ 结束时间要晚于开始时间哦</p>
+      </div>
+      <div class="form-row">
+        <label>重复</label>
+        <div class="seg-group" id="repeatSeg">
+          <button class="seg-btn" data-val="none">不重复</button>
+          <button class="seg-btn" data-val="daily">每天</button>
+          <button class="seg-btn" data-val="weekly">每周</button>
+          <button class="seg-btn" data-val="monthly">每月</button>
+        </div>
+      </div>
+      <div class="form-row remind-row">
+        <label class="switch-label">
+          <input type="checkbox" id="taskRemind" />
+          <span class="switch"></span>
+          <span>到点提醒我</span>
+        </label>
+      </div>
+      <div class="modal-actions">
+        <button class="btn danger" id="btnDeleteTask" hidden>删除</button>
+        <span class="flex-spacer"></span>
+        <button class="btn ghost" id="btnCancelTask">取消</button>
+        <button class="btn primary" id="btnSaveTask">创建</button>
+      </div>
+    </div>
+
+    <!-- 类别管理 -->
+    <div class="modal" id="catModal" hidden>
+      <h3 class="modal-title">类别管理</h3>
+      <div class="cat-list" id="catList"></div>
+      <div class="cat-add-row">
+        <button class="btn primary" id="btnAddCat">＋ 新建类别</button>
+      </div>
+      <div class="modal-actions">
+        <span class="flex-spacer"></span>
+        <button class="btn ghost" id="btnCloseCat">完成</button>
+      </div>
+    </div>
+
+    <!-- 类别编辑（新建/改名/换色） -->
+    <div class="modal" id="catEditModal" hidden>
+      <h3 class="modal-title" id="catEditTitle">新建类别</h3>
+      <div class="form-row">
+        <label>类别名称</label>
+        <input type="text" id="catEditName" maxlength="8" placeholder="比如：工作、学习…" />
+      </div>
+      <div class="form-row">
+        <label>颜色</label>
+        <div class="color-palette" id="colorPalette"></div>
+        <label class="custom-color-row">
+          自定义颜色 <input type="color" id="catCustomColor" />
+        </label>
+      </div>
+      <div class="modal-actions">
+        <span class="flex-spacer"></span>
+        <button class="btn ghost" id="btnCancelCatEdit">取消</button>
+        <button class="btn primary" id="btnSaveCatEdit">保存</button>
+      </div>
+    </div>
+
+    <!-- 设置 -->
+    <div class="modal" id="settingsModal" hidden>
+      <h3 class="modal-title">设置</h3>
+
+      <div class="settings-section">
+        <h4>表盘款式</h4>
+        <div class="theme-cards" id="themeCards">
+          <button class="theme-card" data-theme="minimal">
+            <span class="theme-preview tp-minimal"></span>简约
+          </button>
+          <button class="theme-card" data-theme="wood">
+            <span class="theme-preview tp-wood"></span>木质
+          </button>
+          <button class="theme-card" data-theme="fancy">
+            <span class="theme-preview tp-fancy"></span>时尚
+          </button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h4>指针模式</h4>
+        <div class="seg-group" id="handModeSeg">
+          <button class="seg-btn" data-val="normal">普通（只显示时针）</button>
+          <button class="seg-btn" data-val="real">真实时钟（时分秒）</button>
+        </div>
+      </div>
+
+      <div class="settings-section">
+        <h4>新任务默认提醒</h4>
+        <label class="switch-label">
+          <input type="checkbox" id="setDefaultRemind" />
+          <span class="switch"></span>
+          <span id="defaultRemindText">默认开启提醒</span>
+        </label>
+      </div>
+
+      <div class="settings-section">
+        <h4>提示音</h4>
+        <div class="sound-list" id="soundList">
+          <label class="sound-item" data-val="beep"><input type="radio" name="sound" value="beep" /><span>滴滴声</span><button class="btn mini play-btn" data-sound="beep">▶ 试听</button></label>
+          <label class="sound-item" data-val="ding"><input type="radio" name="sound" value="ding" /><span>叮～（吐司机）</span><button class="btn mini play-btn" data-sound="ding">▶ 试听</button></label>
+          <label class="sound-item" data-val="cuckoo"><input type="radio" name="sound" value="cuckoo" /><span>布谷鸟</span><button class="btn mini play-btn" data-sound="cuckoo">▶ 试听</button></label>
+          <label class="sound-item" data-val="system"><input type="radio" name="sound" value="system" /><span>系统提示音</span><button class="btn mini play-btn" data-sound="system">▶ 试听</button></label>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <span class="flex-spacer"></span>
+        <button class="btn ghost" id="btnCloseSettings">完成</button>
+      </div>
+    </div>
+
+    <!-- 首次创建任务：默认提醒询问 -->
+    <div class="modal small" id="firstAskModal" hidden>
+      <h3 class="modal-title">一个小问题 🙋</h3>
+      <p class="modal-text">以后每次创建任务时，要不要<b>默认帮你勾选"到点提醒"</b>？<br /><span class="modal-sub">之后随时可以在「设置」里修改。</span></p>
+      <div class="modal-actions center">
+        <button class="btn ghost" id="btnFirstNo">默认不提醒</button>
+        <button class="btn primary" id="btnFirstYes">默认提醒我</button>
+      </div>
+    </div>
+
+    <!-- 通用确认框 -->
+    <div class="modal small" id="confirmModal" hidden>
+      <h3 class="modal-title" id="confirmTitle">确认</h3>
+      <p class="modal-text" id="confirmText"></p>
+      <div class="modal-actions center">
+        <button class="btn ghost" id="btnConfirmNo">取消</button>
+        <button class="btn danger" id="btnConfirmYes">确定</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 提醒横幅 -->
+  <div class="remind-banner" id="remindBanner" hidden>
+    <span class="remind-icon">⏰</span>
+    <div class="remind-text">
+      <b id="remindTaskName"></b>
+      <span>的时间到啦！</span>
+    </div>
+    <button class="btn mini" id="btnRemindClose">知道了</button>
+  </div>
+
+  <script src="js/sounds.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/dial.js"></script>
+  <script src="js/ui.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,50 @@
+{
+  "name": "hourwheel",
+  "productName": "时针日程",
+  "version": "1.0.0",
+  "description": "用时钟表盘展示一天日程安排的桌面应用",
+  "main": "main.js",
+  "author": "Vental",
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win"
+  },
+  "devDependencies": {
+    "electron": "^33.2.0",
+    "electron-builder": "^25.1.8",
+    "png-to-ico": "^3.0.2"
+  },
+  "build": {
+    "appId": "com.vental.hourwheel",
+    "productName": "时针日程",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "src/**/*",
+      "assets/**/*"
+    ],
+    "win": {
+      "icon": "assets/icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ]
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "时针日程",
+      "artifactName": "HourWheel-Setup-${version}.exe"
+    }
+  }
+}

@@ -1,0 +1,17 @@
+# 依赖包（体积大，任何人 npm install 即可重新获得）
+node_modules/
+
+# 打包产物（体积大，通过 GitHub Releases 发布，不进代码库）
+release/
+
+# 开发过程中的自测截图和临时文件
+selftest-shots/
+screenshot.png
+*.log
+
+# 系统垃圾文件
+Thumbs.db
+.DS_Store
+
+# 已废弃的开发辅助脚本（仅本地保留）
+screenshot.ps1
